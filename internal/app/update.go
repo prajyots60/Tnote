@@ -77,6 +77,30 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.ShowList = true
 			return m, nil
 
+		case "ctrl+d":
+			if !m.ShowList {
+				return m, nil
+			}
+
+			item, ok := m.NoteList.SelectedItem().(notes.NoteItem)
+			if !ok {
+				return m, nil
+			}
+
+			if m.CurrentFile != nil && m.CurrentFile.Name() == item.Path {
+				m.CurrentFile.Close()
+				m.CurrentFile = nil
+				m.TextArea.SetValue("")
+			}
+
+			if err := os.Remove(item.Path); err != nil {
+				log.Println(err)
+				return m, nil
+			}
+
+			m.NoteList.SetItems(notes.ListNotes())
+			return m, nil
+
 		case "esc":
 			m.ShowList = false
 			m.ShowTitle = false

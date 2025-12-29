@@ -8,7 +8,7 @@ import (
 
 func (m Model) View() string {
 	header := ui.HeaderStyle.Render("Welcome to Tnote 📝")
-	help := ui.HelpStyle.Render("Ctrl+N New | Ctrl+S Save | Ctrl+L List | Esc Back")
+	help := ui.HelpStyle.Render("Ctrl+N: New | Ctrl+S: Save | Ctrl+L: List | Ctrl+D: Delete | Esc: Back")
 
 	body := ""
 	if m.ShowTitle {
