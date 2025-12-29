@@ -1,4 +1,13 @@
+APP_NAME := tnote
+
+.SILENT:
+.PHONY: build run clean
+
 build:
-	@go build -o tnote .
+	go build -o $(APP_NAME) ./cmd/tnote
+
 run: build
-	@./tnote
+	./$(APP_NAME)
+
+clean:
+	rm -f $(APP_NAME)
