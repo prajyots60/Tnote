@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -27,6 +28,7 @@ type model struct {
 	titleInput         textinput.Model
 	isTextInputVisible bool
 	currentFile        *os.File
+	noteTextArea       textarea.Model
 }
 
 func (m model) Init() tea.Cmd {
@@ -48,10 +50,40 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.isTextInputVisible = true
 			return m, nil
 
+		case "ctrl+s":
+			if m.currentFile == nil {
+				break
+			}
+
+			if err := m.currentFile.Truncate(0); err != nil {
+				fmt.Println("Error truncating file:", err)
+				return m, nil
+			}
+			if _, err := m.currentFile.Seek(0, 0); err != nil {
+				fmt.Println("Error seeking file:", err)
+				return m, nil
+			}
+
+			noteContent := m.noteTextArea.Value()
+			_, err := m.currentFile.WriteString(noteContent)
+			if err != nil {
+				fmt.Println("Error saving note:", err)
+			} else {
+				fmt.Println("Note saved successfully.")
+			}
+			m.currentFile.Close()
+			m.currentFile = nil
+			m.noteTextArea.SetValue("")
+			return m, nil
+
 		case "enter":
+			if m.currentFile != nil {
+				break
+			}
+
 			noteTitle := m.titleInput.Value()
 
-			if noteTitle == "" {
+			if noteTitle != "" {
 				noteFilePath := fmt.Sprintf("%s/%s.md", vaultDir, noteTitle)
 
 				if _, err := os.Stat(noteFilePath); err == nil {
@@ -75,6 +107,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if m.isTextInputVisible {
 			m.titleInput, cmd = m.titleInput.Update(msg)
+		}
+
+		if m.currentFile != nil {
+			m.noteTextArea, cmd = m.noteTextArea.Update(msg)
 		}
 
 	}
@@ -102,6 +138,10 @@ func (m model) View() string {
 	if m.isTextInputVisible {
 		view = m.titleInput.View()
 	}
+
+	if m.currentFile != nil {
+		view = m.noteTextArea.View()
+	}
 	return fmt.Sprintf("\n%s\n\n%s\n\n%s", welcome, view, helpKeys)
 }
 
@@ -122,9 +162,15 @@ func initialModel() model {
 	ti.TextStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("200"))
 	ti.PlaceholderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	ti.PromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("205")).Bold(true)
+
+	ta := textarea.New()
+	ta.Placeholder = "Start writing your note here..."
+	ta.Focus()
+
 	return model{
 		titleInput:         ti,
 		isTextInputVisible: false,
+		noteTextArea:       ta,
 	}
 }
 func main() {
